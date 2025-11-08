@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CONTROLASPB - Registro de Asistencia</title>
+
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0284c7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ControlASPB">
+    <link rel="apple-touch-icon" href="icono-192.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .btn-asistio.selected { background-color: #22c55e; color: white; border-color: #16a34a; }
+        .btn-falto.selected { background-color: #ef4444; color: white; border-color: #dc2626; }
+        .btn-nav { @apply px-4 py-2 text-sm font-medium text-gray-600 rounded-md transition-colors; }
+        .btn-nav.active { @apply bg-blue-600 text-white; }
+        .btn-nav:not(.active):hover { @apply bg-gray-200; }
+        .btn-delete-person { @apply p-1 ml-2 text-gray-400 hover:text-red-600 transition-colors; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="login-container" class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-lg mt-10 hidden">
+        <h1 class="text-3xl font-bold text-gray-800 text-center mb-2">CONTROLASPB</h1>
+        <p class="text-gray-600 text-center mb-6" id="login-title">Iniciar Sesión</p>
+
+        <p id="login-error" class="text-red-500 text-sm mb-4 text-center hidden"></p>
+
+        <form id="login-form" class="space-y-4">
+            <div>
+                <label for="login-email" class="block text-sm font-medium text-gray-700">Correo Electrónico</label>
+                <input type="email" id="login-email" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+            </div>
+            <div>
+                <label for="login-password" class="block text-sm font-medium text-gray-700">Contraseña</label>
+                <input type="password" id="login-password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+            </div>
+            <button id="btn-login-email" type="submit" class="w-full flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">
+                <i data-lucide="log-in" class="w-4 h-4 mr-2"></i>
+                <span id="login-button-text">Iniciar Sesión</span>
+            </button>
+        </form>
+
+        <div class="relative my-6">
+            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-300"></div></div>
+            <div class="relative flex justify-center text-sm"><span class="px-2 bg-white text-gray-500">o</span></div>
+        </div>
+
+        <button id="btn-login-google" class="w-full flex justify-center items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50">
+            <svg class="w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v8.51h12.94c-.57 2.73-2.26 4.96-4.78 6.54l7.4 5.72c4.27-3.92 6.78-9.69 6.78-16.22z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.4-5.72c-2.13 1.44-4.88 2.3-7.49 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path><path fill="none" d="M0 0h48v48H0z"></path></svg>
+            Acceder con Google
+        </button>
+
+        <p class="text-sm text-center text-gray-600 mt-6">
+            <span id="toggle-text">¿No tienes cuenta?</span>
+            <button id="btn-toggle-register" class="font-medium text-blue-600 hover:text-blue-500">
+                Regístrate aquí
+            </button>
+        </p>
+    </div>
+    <div id="loading-container" class="text-center p-10">
+        <p class="text-gray-600">Conectando...</p>
+    </div>
+
+    <div id="app-container" class="max-w-4xl mx-auto hidden">
+        <header class="mb-6">
+            <h1 class="text-3xl font-bold text-gray-800">CONTROLASPB</h1>
+            <p class="text-gray-600">Registro de Asistencia</p>
+            
+            <nav class="mt-4 bg-white p-2 rounded-lg shadow-sm flex flex-wrap justify-between items-center">
+                <div class="flex space-x-2">
+                    <button id="btn-vista-principal" class="btn-nav active flex items-center">
+                        <i data-lucide="clipboard-list" class="w-4 h-4 mr-2"></i>Asistencia
+                    </button>
+                    <button id="btn-vista-datos" class="btn-nav flex items-center">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 mr-2"></i>Datos
+                    </button>
+                    <button id="btn-vista-avisos" class="btn-nav flex items-center">
+                        <i data-lucide="bell-dot" class="w-4 h-4 mr-2"></i>Avisos
+                    </button>
+                </div>
+                <button id="btn-logout" class="btn-nav flex items-center text-red-500 hover:bg-red-100">
+                    <i data-lucide="log-out" class="w-4 h-4 mr-2"></i>Cerrar Sesión
+                </button>
+            </nav>
+        </header>
+
+        <div id="vista-principal">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="md:col-span-1 bg-white p-5 rounded-lg shadow">
+                    <h2 class="text-xl font-semibold mb-4">Agregar Persona</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="nombre" class="block text-sm font-medium text-gray-700">Nombre *</label>
+                            <input type="text" id="nombre" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Ej: Juan Pérez">
+                        </div>
+                        <div>
+                            <label for="apodo" class="block text-sm font-medium text-gray-700">Apodo (Opcional)</label>
+                            <input type="text" id="apodo" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Ej: Juanito">
+                        </div>
+                        <button id="btn-agregar-persona" class="w-full inline-flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                            <i data-lucide="user-plus-2" class="w-4 h-4 mr-2"></i>
+                            Agregar Persona
+                        </button>
+                    </div>
+                </div>
+
+                <div class="md:col-span-2 space-y-6">
+                    <div class="bg-white p-5 rounded-lg shadow">
+                        <h2 class="text-xl font-semibold mb-4">Registrar Asistencia</h2>
+                        <div>
+                            <label for="fecha-asistencia" class="block text-sm font-medium text-gray-700">Seleccionar Fecha del Evento</label>
+                            <input type="date" id="fecha-asistencia" class="mt-1 block w-full md:w-1/2 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                            <p id="date-warning" class="text-red-500 text-sm mt-2 hidden">
+                                ¡Fecha no válida! El evento solo ocurre los Martes, Jueves, Sábados y Domingos.
+                            </p>
+                        </div>
+                        <hr class="my-4">
+                        <h3 class="text-lg font-semibold mb-2">Exportar Datos</h3>
+                        <p class="text-sm text-gray-600 mb-3">
+                            Exporta todos los registros de asistencia guardados a un archivo Excel (.xlsx).
+                        </p>
+                        <button id="btn-exportar-excel" class="inline-flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4 mr-2"></i>
+                            Exportar a Excel
+                        </button>
+                        <span id="export-loading" class="text-sm text-gray-500 ml-3 hidden">Exportando...</span>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-lg shadow">
+                        <h2 class="text-xl font-semibold mb-4">Resumen del Día</h2>
+                        <div id="resumen-container" class="flex justify-around text-center">
+                            <div>
+                                <span id="resumen-asistio" class="block text-3xl font-bold text-green-600">0</span>
+                                <span class="text-sm text-gray-500">Asistieron</span>
+                            </div>
+                            <div>
+                                <span id="resumen-falto" class="block text-3xl font-bold text-red-600">0</span>
+                                <span class="text-sm text-gray-500">Faltaron</span>
+                            </div>
+                            <div>
+                                <span id="resumen-sin-registrar" class="block text-3xl font-bold text-gray-500">0</span>
+                                <span class="text-sm text-gray-500">Sin Registrar</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">Lista de Asistentes</h2>
+                <div class="relative mb-4">
+                    <input type="text" id="search-input" placeholder="Buscar por nombre o apodo..." class="w-full px-4 py-2 pl-10 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                        <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
+                    </div>
+                </div>
+                <div id="lista-asistentes-container" class="divide-y divide-gray-200">
+                    <p id="no-asistentes" class="text-gray-500 p-4 hidden">No hay personas agregadas. Comienza agregando a alguien.</p>
+                    <p id="lista-asistentes-loading" class="text-gray-500 p-4">Cargando asistentes...</p>
+                    <p id="lista-asistentes-disabled" class="text-gray-500 p-4 hidden">Selecciona una fecha válida para registrar asistencia.</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="vista-datos" class="hidden">
+            <div class="bg-white p-5 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">Estadísticas de Asistencia</h2>
+                <div id="datos-loading" class="text-center p-6">
+                    <p class="text-gray-500">Calculando estadísticas...</p>
+                </div>
+                <div id="datos-container" class="grid grid-cols-1 md:grid-cols-2 gap-6 hidden">
+                    <div class="bg-gray-50 p-6 rounded-lg border">
+                        <h3 class="text-lg font-semibold mb-3">Media de Asistencia Semanal</h3>
+                        <p class="text-4xl font-bold text-blue-600" id="datos-media-semanal">0.0</p>
+                        <p class="text-gray-600">Asistentes promedio por día de evento (agrupado por semanas).</p>
+                    </div>
+                    <div class="bg-gray-50 p-6 rounded-lg border">
+                        <h3 class="text-lg font-semibold mb-3">Media de Asistencia Mensual</h3>
+                        <p class="text-4xl font-bold text-blue-600" id="datos-media-mensual">0.0</p>
+                        <p class="text-gray-600">Asistentes promedio por día de evento (agrupado por meses).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="vista-avisos" class="hidden">
+            <div class="bg-white p-5 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">Avisos de Inasistencia</h2>
+                <p class="text-sm text-gray-600 mb-4">
+                    Personas que no han registrado asistencia ("OO") en los últimos 4 días de evento
+                    (<span id="aviso-fecha-limite" class="font-medium">...</span> o antes).
+                </p>
+                <div id="avisos-loading" class="text-center p-6">
+                    <p class="text-gray-500">Calculando avisos...</p>
+                </div>
+                <div id="lista-avisos" class="divide-y divide-gray-200 max-h-96 overflow-y-auto">
+                    <p id="no-avisos" class="p-4 text-gray-500 text-center hidden">No hay avisos por el momento.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="dialog-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white p-6 rounded-xl shadow-2xl w-full max-w-sm">
+            <h3 id="dialog-title" class="text-xl font-bold mb-3 text-gray-800">Confirmar Acción</h3>
+            <p id="dialog-content" class="text-gray-600 mb-5">¿Está seguro de que desea realizar esta acción?</p>
+            <div class="flex justify-end space-x-3">
+                <button id="dialog-cancel-button" class="py-2 px-4 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">Cancelar</button>
+                <button id="dialog-confirm-button" class="py-2 px-4 bg-red-600 text-white rounded-lg hover:bg-red-700 transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        
+        // IMPORTACIONES DE AUTH ACTUALIZADAS
+        import { 
+            getAuth, 
+            onAuthStateChanged,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        
+        // IMPORTACIONES DE FIRESTORE
+        import { 
+            getFirestore, 
+            doc, 
+            getDoc, 
+            getDocs,
+            setDoc, 
+            addDoc, 
+            onSnapshot, 
+            collection, 
+            query,
+            deleteDoc, 
+            setLogLevel
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // === Configuración de Firebase (YA INTEGRADA) ===
+        
+        const FIREBASE_CONFIG_LOCAL = {
+            apiKey: "AIzaSyBBd8L4g_S-iSbqBpn6BX0cfzc5WqhFRas",
+            authDomain: "control-asistenciapb.firebaseapp.com",
+            projectId: "control-asistenciapb",
+            storageBucket: "control-asistenciapb.firebasestorage.app",
+            messagingSenderId: "78210050987",
+            appId: "1:78210050987:web:e32a6f96c00b86fd0000ee"
+        };
+        // =========================================================================
+
+        let db, auth, userId;
+        let personasList = []; 
+        let asistenciasDelDia = {}; 
+        let selectedDate = '';
+        let unsubscribePersonas = () => {}; 
+        let unsubscribeAsistencias = () => {}; 
+
+        const DIAS_EVENTO_VALIDOS = [0, 2, 4, 6]; // Domingo, Martes, Jueves, Sábado
+
+        // --- Manejo de Variables de Entorno ---
+        let firebaseConfig = {};
+        let appId;
+
+        if (typeof __firebase_config !== 'undefined' && typeof __app_id !== 'undefined') {
+            firebaseConfig = JSON.parse(__firebase_config);
+            appId = __app_id;
+            console.log("Modo de Ejecución: Canvas (Configuración Inyectada)");
+        } else if (FIREBASE_CONFIG_LOCAL.apiKey && FIREBASE_CONFIG_LOCAL.apiKey !== "PEGA_TU_API_KEY_AQUI") {
+            firebaseConfig = FIREBASE_CONFIG_LOCAL;
+            appId = FIREBASE_CONFIG_LOCAL.projectId;
+            console.log("Modo de Ejecución: Local (Configuración Manual)");
+        } else {
+            console.error("Modo de Ejecución: Local sin configuración de Firebase. Por favor, pega tus credenciales en FIREBASE_CONFIG_LOCAL.");
+            document.getElementById('loading-container').innerHTML = `<p class="text-red-500 font-bold">Error: No se encontró la configuración de Firebase. Edita el archivo index.html y pega tu objeto de configuración.</p>`;
+        }
+
+        // --- Elementos del DOM ---
+        const appContainer = document.getElementById('app-container');
+        const loadingContainer = document.getElementById('loading-container');
+        
+        // Elementos de LOGIN
+        const loginContainer = document.getElementById('login-container');
+        const loginForm = document.getElementById('login-form');
+        const loginEmailInput = document.getElementById('login-email');
+        const loginPasswordInput = document.getElementById('login-password');
+        const btnLoginEmail = document.getElementById('btn-login-email');
+        const btnLoginGoogle = document.getElementById('btn-login-google');
+        const btnToggleRegister = document.getElementById('btn-toggle-register');
+        const loginError = document.getElementById('login-error');
+        const loginTitle = document.getElementById('login-title');
+        const loginButtonText = document.getElementById('login-button-text');
+        const toggleText = document.getElementById('toggle-text');
+        const btnLogout = document.getElementById('btn-logout');
+        let isRegisterMode = false;
+
+        // Elementos de la App
+        const nombreInput = document.getElementById('nombre');
+        const apodoInput = document.getElementById('apodo');
+        const btnAddPersona = document.getElementById('btn-agregar-persona');
+        const listaContainer = document.getElementById('lista-asistentes-container');
+        const fechaInput = document.getElementById('fecha-asistencia');
+        const dateWarning = document.getElementById('date-warning');
+        const noAsistentesMsg = document.getElementById('no-asistentes');
+        const loadingAsistentesMsg = document.getElementById('lista-asistentes-loading');
+        const disabledAsistentesMsg = document.getElementById('lista-asistentes-disabled');
+        const btnExportar = document.getElementById('btn-exportar-excel');
+        const exportLoading = document.getElementById('export-loading');
+        const searchInput = document.getElementById('search-input');
+        
+        // Vistas y Navegación
+        const vistaPrincipal = document.getElementById('vista-principal');
+        const vistaDatos = document.getElementById('vista-datos');
+        const vistaAvisos = document.getElementById('vista-avisos');
+        const btnVistaPrincipal = document.getElementById('btn-vista-principal');
+        const btnVistaDatos = document.getElementById('btn-vista-datos');
+        const btnVistaAvisos = document.getElementById('btn-vista-avisos');
+        const navButtons = [btnVistaPrincipal, btnVistaDatos, btnVistaAvisos];
+        
+        // Resumen Día
+        const resumenAsistio = document.getElementById('resumen-asistio');
+        const resumenFalto = document.getElementById('resumen-falto');
+        const resumenSinRegistrar = document.getElementById('resumen-sin-registrar');
+
+        // Vista Datos
+        const datosLoading = document.getElementById('datos-loading');
+        const datosContainer = document.getElementById('datos-container');
+        const datosMediaSemanal = document.getElementById('datos-media-semanal');
+        const datosMediaMensual = document.getElementById('datos-media-mensual');
+
+        // Vista Avisos
+        const avisosLoading = document.getElementById('avisos-loading');
+        const listaAvisos = document.getElementById('lista-avisos');
+        const noAvisosMsg = document.getElementById('no-avisos');
+        const avisoFechaLimite = document.getElementById('aviso-fecha-limite');
+
+        // Diálogo de confirmación
+        const dialogModal = document.getElementById('dialog-modal');
+        const dialogTitle = document.getElementById('dialog-title');
+        const dialogContent = document.getElementById('dialog-content');
+        const dialogConfirmBtn = document.getElementById('dialog-confirm-button');
+        const dialogCancelBtn = document.getElementById('dialog-cancel-button');
+        let resolveDialogPromise = null;
+
+        // --- Colecciones de Firestore (Rutas de Usuario) ---
+        function getCollectionPath(collectionName) {
+            return `artifacts/${appId}/users/${userId}/${collectionName}`;
+        }
+        const getPersonasCollection = () => collection(db, getCollectionPath("personas"));
+        const getAsistenciasCollection = () => collection(db, getCollectionPath("asistencias"));
+        const getAsistenciaDoc = (date) => doc(db, getCollectionPath("asistencias"), date);
+        const getPersonaDoc = (id) => doc(db, getCollectionPath("personas"), id);
+
+        // --- Utilidad de Diálogo ---
+        function showConfirmationDialog(title, message, confirmText = 'Confirmar', cancelText = 'Cancelar') {
+            return new Promise((resolve) => {
+                dialogTitle.textContent = title;
+                dialogContent.textContent = message;
+                dialogConfirmBtn.textContent = confirmText;
+                dialogCancelBtn.textContent = cancelText;
+                dialogConfirmBtn.onclick = () => { dialogModal.classList.add('hidden'); resolve(true); };
+                dialogCancelBtn.onclick = () => { dialogModal.classList.add('hidden'); resolve(false); };
+                dialogModal.classList.remove('hidden');
+            });
+        }
+
+        // --- Inicialización ---
+        
+        async function initFirebase() {
+            if (!Object.keys(firebaseConfig).length || firebaseConfig.apiKey === "PEGA_TU_API_KEY_AQUI") {
+                return; // Detener si no hay config
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('error'); // 'Debug' es muy verboso, 'error' es más limpio
+
+                // onAuthStateChanged maneja todo el flujo de login/logout
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        // Usuario está logueado
+                        userId = user.uid;
+                        console.log("Usuario autenticado:", userId);
+                        
+                        await loadPersonas(); // Cargar datos
+                        setupUI(); // Configurar la app principal
+                        
+                        appContainer.classList.remove('hidden');
+                        loginContainer.classList.add('hidden');
+                        loadingContainer.classList.add('hidden');
+                        lucide.createIcons(); 
+
+                    } else {
+                        // Usuario no está logueado
+                        console.log("No hay usuario, mostrando pantalla de login.");
+                        
+                        // Limpiar listeners y datos viejos
+                        if (unsubscribePersonas) unsubscribePersonas();
+                        if (unsubscribeAsistencias) unsubscribeAsistencias();
+                        personasList = [];
+                        asistenciasDelDia = {};
+
+                        appContainer.classList.add('hidden');
+                        loadingContainer.classList.add('hidden');
+                        loginContainer.classList.remove('hidden'); // Mostrar login
+                        
+                        setupLoginListeners(); // Configurar botones de login
+                        lucide.createIcons(); 
+                    }
+                });
+
+            } catch (e) {
+                console.error("Error al inicializar Firebase:", e);
+                loadingContainer.innerHTML = `<p class="text-red-500">Error al conectar. Verifica tu configuración de Firebase y la conexión.</p>`;
+                loginContainer.classList.add('hidden');
+            }
+        }
+
+        // --- Configuración de Listeners (Separados) ---
+
+        function setupLoginListeners() {
+            // Evitar duplicar listeners
+            loginForm.onsubmit = (e) => {
+                e.preventDefault();
+                handleEmailLogin();
+            };
+            btnLoginGoogle.onclick = handleGoogleLogin;
+            btnToggleRegister.onclick = () => {
+                isRegisterMode = !isRegisterMode;
+                loginError.classList.add('hidden');
+                if (isRegisterMode) {
+                    loginTitle.textContent = "Crear Cuenta Nueva";
+                    loginButtonText.textContent = "Registrarse";
+                    toggleText.textContent = "¿Ya tienes cuenta?";
+                    btnToggleRegister.textContent = "Inicia sesión";
+                } else {
+                    loginTitle.textContent = "Iniciar Sesión";
+                    loginButtonText.textContent = "Iniciar Sesión";
+                    toggleText.textContent = "¿No tienes cuenta?";
+                    btnToggleRegister.textContent = "Regístrate aquí";
+                }
+            };
+        }
+
+        function setupUI() {
+            const today = new Date().toISOString().split('T')[0];
+            fechaInput.value = today;
+            handleDateChange(today);
+
+            // Listeners de Navegación (sin duplicar)
+            btnVistaPrincipal.onclick = () => mostrarVista('principal');
+            btnVistaDatos.onclick = () => mostrarVista('datos');
+            btnVistaAvisos.onclick = () => mostrarVista('avisos');
+            
+            // Listeners de Formulario (sin duplicar)
+            btnAddPersona.onclick = agregarPersona;
+            fechaInput.onchange = (e) => handleDateChange(e.target.value);
+            btnExportar.onclick = exportToExcel;
+            searchInput.oninput = renderPersonas;
+            btnLogout.onclick = handleLogout;
+
+            mostrarVista('principal');
+        }
+
+        // --- Funciones de Login/Logout ---
+        async function handleEmailLogin() {
+            const email = loginEmailInput.value;
+            const password = loginPasswordInput.value;
+            loginError.classList.add('hidden');
+
+            try {
+                if (isRegisterMode) {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                } else {
+                    await signInWithEmailAndPassword(auth, email, password);
+                }
+                // onAuthStateChanged se encargará del resto
+            } catch (error) {
+                console.error("Error de autenticación:", error.code);
+                if (error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+                    loginError.textContent = "Correo o contraseña incorrectos.";
+                } else if (error.code === 'auth/email-already-in-use') {
+                    loginError.textContent = "Este correo ya está registrado. Intenta iniciar sesión.";
+                } else if (error.code === 'auth/weak-password') {
+                    loginError.textContent = "La contraseña debe tener al menos 6 caracteres.";
+                } else {
+                    loginError.textContent = "Ha ocurrido un error. Inténtalo de nuevo.";
+                }
+                loginError.classList.remove('hidden');
+            }
+        }
+
+        async function handleGoogleLogin() {
+            loginError.classList.add('hidden');
+            const provider = new GoogleAuthProvider();
+            try {
+                await signInWithPopup(auth, provider);
+                // onAuthStateChanged se encargará del resto
+            } catch (error) {
+                console.error("Error con Google Popup:", error.code);
+                if (error.code !== 'auth/popup-closed-by-user') {
+                    loginError.textContent = "Error al iniciar sesión con Google.";
+                    loginError.classList.remove('hidden');
+                }
+            }
+        }
+
+        async function handleLogout() {
+            try {
+                await signOut(auth);
+                // onAuthStateChanged se encargará de mostrar la pantalla de login
+            } catch (error) {
+                console.error("Error al cerrar sesión:", error);
+            }
+        }
+        
+        // --- Lógica de Fecha y Resumen ---
+        function handleDateChange(dateString) {
+            if (!dateString) return;
+            const date = new Date(dateString + 'T00:00:00'); 
+            const dayOfWeek = date.getDay();
+            
+            if (DIAS_EVENTO_VALIDOS.includes(dayOfWeek)) {
+                dateWarning.classList.add('hidden');
+                selectedDate = dateString;
+                unsubscribeAsistencias();
+                loadAsistencias(selectedDate);
+            } else {
+                dateWarning.classList.remove('hidden');
+                selectedDate = '';
+                asistenciasDelDia = {};
+                unsubscribeAsistencias();
+                actualizarResumenDelDia(); 
+                renderPersonas(); 
+            }
+        }
+
+        function actualizarResumenDelDia() {
+            const totalPersonas = personasList.length;
+            const asistencias = Object.values(asistenciasDelDia);
+            const asistio = asistencias.filter(v => v === 'OO').length;
+            const falto = asistencias.filter(v => v === 'XX').length;
+            const sinRegistrar = totalPersonas - asistio - falto;
+            resumenAsistio.textContent = asistio;
+            resumenFalto.textContent = falto;
+            resumenSinRegistrar.textContent = sinRegistrar < 0 ? 0 : sinRegistrar;
+        }
+
+        // --- Lógica de Firestore (Personas) ---
+        async function loadPersonas() {
+            loadingAsistentesMsg.classList.remove('hidden');
+            noAsistentesMsg.classList.add('hidden');
+            
+            const personasQuery = query(getPersonasCollection());
+            
+            unsubscribePersonas = onSnapshot(personasQuery, (snapshot) => {
+                personasList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                console.log("Personas cargadas:", personasList.length);
+                renderPersonas();
+                actualizarResumenDelDia();
+            }, (error) => {
+                console.error("Error al cargar personas:", error);
+            });
+        }
+
+        async function agregarPersona() {
+            const nombre = nombreInput.value.trim();
+            const apodo = apodoInput.value.trim();
+            if (!nombre) {
+                await showConfirmationDialog("Error", "El nombre de la persona es obligatorio.", 'Aceptar', 'Cerrar');
+                return;
+            }
+            try {
+                await addDoc(getPersonasCollection(), { 
+                    nombre: nombre, 
+                    apodo: apodo || '', 
+                    createdAt: new Date().toISOString()
+                });
+                nombreInput.value = '';
+                apodoInput.value = '';
+            } catch (e) {
+                console.error("Error al agregar persona:", e);
+            }
+        }
+
+        async function eliminarPersona(personaId, nombre) {
+            const confirm = await showConfirmationDialog(
+                "Confirmar Eliminación", 
+                `¿Está seguro de que desea eliminar permanentemente a "${nombre}"? Esto no afectará a los registros históricos.`,
+                'Eliminar',
+                'Cancelar'
+            );
+            if (confirm) {
+                try {
+                    await deleteDoc(getPersonaDoc(personaId));
+                } catch (e) {
+                    console.error("Error al eliminar persona:", e);
+                }
+            }
+        }
+
+        // --- Lógica de Firestore (Asistencias) ---
+        function loadAsistencias(dateString) {
+            if (!dateString) return;
+            unsubscribeAsistencias();
+            const asistenciaDocRef = getAsistenciaDoc(dateString);
+            
+            unsubscribeAsistencias = onSnapshot(asistenciaDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    asistenciasDelDia = docSnap.data() || {};
+                } else {
+                    asistenciasDelDia = {};
+                }
+                renderPersonas();
+                actualizarResumenDelDia();
+            }, (error) => {
+                console.error("Error al cargar asistencias:", error);
+            });
+        }
+
+        async function marcarAsistencia(personaId, estado) {
+            if (!selectedDate) return;
+            const asistenciaDocRef = getAsistenciaDoc(selectedDate);
+            try {
+                await setDoc(asistenciaDocRef, { [personaId]: estado }, { merge: true });
+            } catch (e) {
+                console.error("Error al marcar asistencia:", e);
+            }
+        }
+        
+        // --- Lógica de Renderizado (Principal) ---
+        function renderPersonas() {
+            listaContainer.innerHTML = '';
+            
+            const searchTerm = searchInput ? searchInput.value.trim().toLowerCase() : '';
+            const personasFiltradas = personasList.filter(p => 
+                p.nombre.toLowerCase().includes(searchTerm) || 
+                (p.apodo && p.apodo.toLowerCase().includes(searchTerm))
+            );
+
+            if (personasList.length === 0) {
+                listaContainer.appendChild(noAsistentesMsg);
+                noAsistentesMsg.classList.remove('hidden');
+                loadingAsistentesMsg.classList.add('hidden');
+                return;
+            }
+            
+            loadingAsistentesMsg.classList.add('hidden');
+            noAsistentesMsg.classList.add('hidden');
+
+            const isDateValid = !!selectedDate;
+            if (!isDateValid) {
+                listaContainer.appendChild(disabledAsistentesMsg);
+                disabledAsistentesMsg.classList.remove('hidden');
+            } else {
+                disabledAsistentesMsg.classList.add('hidden');
+            }
+
+            if (personasFiltradas.length === 0 && personasList.length > 0) {
+                const noResultsMsg = document.createElement('p');
+                noResultsMsg.className = 'text-gray-500 p-4 text-center';
+                noResultsMsg.textContent = `No se encontraron personas que coincidan con "${searchInput.value}".`;
+                listaContainer.appendChild(noResultsMsg);
+            }
+
+            personasFiltradas.sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+            personasFiltradas.forEach(persona => {
+                const estadoActual = asistenciasDelDia[persona.id];
+                const personaDiv = document.createElement('div');
+                personaDiv.className = 'flex items-center justify-between py-4';
+                
+                const infoContainer = document.createElement('div');
+                infoContainer.className = 'flex items-center';
+                infoContainer.innerHTML = `
+                    <div>
+                        <span class="text-lg font-medium text-gray-900">${persona.nombre}</span>
+                        <span class="text-sm text-gray-500 ml-2">(${persona.apodo || 'N/A'})</span>
+                    </div>
+                    <button class="btn-delete-person" title="Eliminar a ${persona.nombre}">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                `;
+                infoContainer.querySelector('.btn-delete-person').onclick = () => eliminarPersona(persona.id, persona.nombre);
+
+                const personaBotones = document.createElement('div');
+                personaBotones.className = 'flex space-x-2';
+
+                const btnAsistio = document.createElement('button');
+                btnAsistio.textContent = '✅';
+                btnAsistio.className = `btn-asistio p-2 rounded-lg border-2 border-gray-300 transition-colors ${estadoActual === 'OO' ? 'selected' : ''} ${!isDateValid ? 'opacity-50 cursor-not-allowed' : 'hover:bg-green-100'}`;
+                btnAsistio.disabled = !isDateValid;
+                btnAsistio.onclick = () => marcarAsistencia(persona.id, 'OO');
+
+                const btnFalto = document.createElement('button');
+                btnFalto.textContent = '❌';
+                btnFalto.className = `btn-falto p-2 rounded-lg border-2 border-gray-300 transition-colors ${estadoActual === 'XX' ? 'selected' : ''} ${!isDateValid ? 'opacity-50 cursor-not-allowed' : 'hover:bg-red-100'}`;
+                btnFalto.disabled = !isDateValid;
+                btnFalto.onclick = () => marcarAsistencia(persona.id, 'XX');
+
+                personaBotones.appendChild(btnAsistio);
+                personaBotones.appendChild(btnFalto);
+                
+                personaDiv.appendChild(infoContainer);
+                personaDiv.appendChild(personaBotones);
+                listaContainer.appendChild(personaDiv);
+            });
+            lucide.createIcons(); 
+        }
+
+        // --- Lógica de Exportación, Datos y Avisos ---
+        async function exportToExcel() {
+             btnExportar.disabled = true;
+            exportLoading.classList.remove('hidden');
+            try {
+                const personasMap = new Map(personasList.map(p => [p.id, p]));
+                const asistenciasSnapshot = await getDocs(getAsistenciasCollection());
+                const data = [["Día", "Mes", "Año", "Nombre", "Apodo", "Asistencia"]];
+                
+                asistenciasSnapshot.forEach(doc => {
+                    const fecha = doc.id;
+                    const [year, month, day] = fecha.split('-');
+                    const registros = doc.data(); 
+                    if (registros) {
+                        for (const personaId in registros) {
+                            const asistencia = registros[personaId];
+                            const persona = personasMap.get(personaId);
+                            if (asistencia === 'OO' || asistencia === 'XX') {
+                                data.push([
+                                    day, month, year,
+                                    persona ? persona.nombre : `ID Eliminado: ${personaId}`,
+                                    persona ? persona.apodo : "",
+                                    asistencia
+                                ]);
+                            }
+                        }
+                    }
+                });
+                
+                if (data.length <= 1) {
+                    await showConfirmationDialog("Exportación", "No hay registros de asistencia para exportar.", 'Aceptar', 'Ocultar');
+                } else {
+                    const wb = XLSX.utils.book_new();
+                    const ws = XLSX.utils.aoa_to_sheet(data);
+                    ws['!cols'] = [{ wch: 5 }, { wch: 5 }, { wch: 7 }, { wch: 25 }, { wch: 20 }, { wch: 10 }];
+                    XLSX.utils.book_append_sheet(wb, ws, "Asistencia");
+                    XLSX.writeFile(wb, "CONTROLASPB_Export.xlsx");
+                    await showConfirmationDialog("Exportación Exitosa", "El archivo Excel ha sido descargado.", 'Aceptar', 'Ocultar');
+                }
+            } catch (e) {
+                console.error("Error al exportar a Excel:", e);
+                await showConfirmationDialog("Error de Exportación", "Hubo un error al generar el archivo Excel.", 'Aceptar', 'Ocultar');
+            } finally {
+                btnExportar.disabled = false;
+                exportLoading.classList.add('hidden');
+            }
+        }
+        
+        function mostrarVista(vistaId) {
+            [vistaPrincipal, vistaDatos, vistaAvisos].forEach(v => v.classList.add('hidden'));
+            navButtons.forEach(btn => btn.classList.remove('active'));
+
+            if (vistaId === 'principal') {
+                vistaPrincipal.classList.remove('hidden');
+                btnVistaPrincipal.classList.add('active');
+            } else if (vistaId === 'datos') {
+                vistaDatos.classList.remove('hidden');
+                btnVistaDatos.classList.add('active');
+                calcularEstadisticas();
+            } else if (vistaId === 'avisos') {
+                vistaAvisos.classList.remove('hidden');
+                btnVistaAvisos.classList.add('active');
+                calcularAvisos();
+            }
+            lucide.createIcons();
+        }
+
+        function getWeekNumber(d) {
+            d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+            d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+            var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            var weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            return `${d.getUTCFullYear()}-W${weekNo}`;
+        }
+
+        async function calcularEstadisticas() {
+            datosLoading.classList.remove('hidden');
+            datosContainer.classList.add('hidden');
+
+            const asistenciasSnapshot = await getDocs(getAsistenciasCollection());
+            const asistenciasPorMes = {};
+            const asistenciasPorSemana = {};
+
+            asistenciasSnapshot.forEach(doc => {
+                const fecha = new Date(doc.id + 'T00:00:00');
+                const mesKey = doc.id.substring(0, 7); 
+                const semanaKey = getWeekNumber(fecha);
+
+                const registros = doc.data() || {};
+                const asistenciasDelDia = Object.values(registros).filter(v => v === 'OO').length;
+
+                if (asistenciasDelDia > 0) {
+                    if (!asistenciasPorMes[mesKey]) asistenciasPorMes[mesKey] = { total: 0, dias: 0 };
+                    asistenciasPorMes[mesKey].total += asistenciasDelDia;
+                    asistenciasPorMes[mesKey].dias++;
+                    
+                    if (!asistenciasPorSemana[semanaKey]) asistenciasPorSemana[semanaKey] = { total: 0, dias: 0 };
+                    asistenciasPorSemana[semanaKey].total += asistenciasDelDia;
+                    asistenciasPorSemana[semanaKey].dias++;
+                }
+            });
+
+            let totalMediasMensuales = 0, mesesConDatos = 0;
+            for (const key in asistenciasPorMes) {
+                totalMediasMensuales += (asistenciasPorMes[key].total / asistenciasPorMes[key].dias);
+                mesesConDatos++;
+            }
+            const mediaMensual = (mesesConDatos > 0) ? (totalMediasMensuales / mesesConDatos) : 0;
+
+            let totalMediasSemanales = 0, semanasConDatos = 0;
+            for (const key in asistenciasPorSemana) {
+                totalMediasSemanales += (asistenciasPorSemana[key].total / asistenciasPorSemana[key].dias);
+                semanasConDatos++;
+            }
+            const mediaSemanal = (semanasConDatos > 0) ? (totalMediasSemanales / semanasConDatos) : 0;
+
+            datosMediaMensual.textContent = mediaMensual.toFixed(1);
+            datosMediaSemanal.textContent = mediaSemanal.toFixed(1);
+            datosLoading.classList.add('hidden');
+            datosContainer.classList.remove('hidden');
+        }
+
+        function getUltimosDiasEvento(count) {
+            const dias = [];
+            let fecha = new Date();
+            fecha = new Date(fecha.toDateString()); 
+
+            while (dias.length < count) {
+                if (DIAS_EVENTO_VALIDOS.includes(fecha.getDay())) {
+                    dias.push(fecha.toISOString().split('T')[0]);
+                }
+                fecha.setDate(fecha.getDate() - 1);
+            }
+            return dias.reverse(); 
+        }
+
+        async function calcularAvisos() {
+            avisosLoading.classList.remove('hidden');
+            listaAvisos.innerHTML = ''; 
+            noAvisosMsg.classList.add('hidden');
+
+            const ultimos4DiasEvento = getUltimosDiasEvento(4);
+            const fechaLimite = ultimos4DiasEvento[0]; 
+            avisoFechaLimite.textContent = new Date(fechaLimite + 'T00:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+
+            const asistenciasSnapshot = await getDocs(query(getAsistenciasCollection()));
+            const ultimaAsistencia = new Map(); 
+            const docs = asistenciasSnapshot.docs.sort((a, b) => a.id.localeCompare(b.id)); 
+            
+            for (const doc of docs) {
+                const registros = doc.data() || {};
+                for (const personaId in registros) {
+                    if (registros[personaId] === 'OO') {
+                        ultimaAsistencia.set(personaId, doc.id); 
+                    }
+                }
+            }
+            
+            const personasConAviso = [];
+            for (const persona of personasList) {
+                const ultimoOO = ultimaAsistencia.get(persona.id);
+                
+                if (!ultimoOO) {
+                    personasConAviso.push({ ...persona, mensaje: "Nunca ha registrado asistencia (OO)." });
+                } else if (ultimoOO < fechaLimite) {
+                    personasConAviso.push({ ...persona, mensaje: `Última asistencia fue el ${new Date(ultimoOO + 'T00:00:00').toLocaleDateString('es-ES')}` });
+                }
+            }
+
+            if (personasConAviso.length > 0) {
+                personasConAviso.forEach(persona => {
+                    const div = document.createElement('div');
+                    div.className = 'py-3 px-2 flex justify-between items-center';
+                    div.innerHTML = `
+                        <div>
+                            <span class="text-md font-medium text-gray-900">${persona.nombre}</span>
+                            <span class="text-sm text-gray-500">(${persona.apodo})</span>
+                            <p class="text-xs text-red-500 mt-0.5">${persona.mensaje}</p>
+                        </div>
+                        <button class="btn-delete-person" data-id="${persona.id}" data-nombre="${persona.nombre}">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    `;
+                    listaAvisos.appendChild(div);
+                });
+                
+                // Añadir listeners a los nuevos botones
+                listaAvisos.querySelectorAll('.btn-delete-person').forEach(btn => {
+                    btn.onclick = () => {
+                        eliminarPersona(btn.dataset.id, btn.dataset.nombre);
+                    };
+                });
+
+            } else {
+                noAvisosMsg.classList.remove('hidden');
+                listaAvisos.appendChild(noAvisosMsg);
+            }
+            
+            avisosLoading.classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        // Exponer funciones globales de forma segura
+        window.eliminarPersona = eliminarPersona; 
+        window.showConfirmationDialog = showConfirmationDialog; 
+        
+        // --- Iniciar la aplicación ---
+        window.onload = initFirebase;
+
+    </script>
+</body>
+</html>

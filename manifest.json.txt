@@ -1,0 +1,21 @@
+{
+  name Control ASPB,
+  short_name ControlASPB,
+  start_url index.html,
+  display standalone,
+  background_color #f3f4f6,
+  theme_color #0284c7,
+  description Control de Asistencia,
+  icons [
+    {
+      src icono-192.png,
+      sizes 192x192,
+      type imagepng
+    },
+    {
+      src icono-512.png,
+      sizes 512x512,
+      type imagepng
+    }
+  ]
+}
